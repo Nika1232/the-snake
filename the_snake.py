@@ -1,3 +1,5 @@
+"""Программа для запуска Змейки с управлением от клавиатуры."""
+
 from random import choice
 import pygame
 
@@ -33,6 +35,14 @@ class GameObject:
     """Базовый класс для всех игровых объектов."""
 
     def __init__(self, screen_width=SCREEN_WIDTH, screen_height=SCREEN_HEIGHT):
+        """Инициализирует игровой объект и рассчитывает его стартовую позицию.
+
+        Args:
+            screen_width (int, optional): Ширина экрана игры.
+                По умолчанию SCREEN_WIDTH.
+            screen_height (int, optional): Высота экрана игры.
+                По умолчанию SCREEN_HEIGHT.
+        """
         self.screen_width = screen_width
         self.screen_height = screen_height
         self.grid_size = GRID_SIZE
@@ -53,7 +63,10 @@ class GameObject:
                 pos = (x * self.grid_size, y * self.grid_size)
 
                 if pos != (self.center_x, self.center_y):
-                    if occupied_positions is None or pos not in occupied_positions:
+                    if (
+                        occupied_positions is None
+                        or pos not in occupied_positions
+                    ):
                         available_positions.append(pos)
 
         # Выбираем cлучайную позицию из списка доступных
@@ -61,7 +74,7 @@ class GameObject:
             self.position = choice(available_positions)
 
     def draw(self, screen):
-        """Методы отрисовки объекта определена в дочернем классе"""
+        """Методы отрисовки объекта определена в дочернем классе."""
         pass
 
 
@@ -69,6 +82,10 @@ class Snake(GameObject):
     """Инициализирует змейку и её начальное состояние."""
 
     def __init__(self, screen_width=SCREEN_WIDTH, screen_height=SCREEN_HEIGHT):
+        """Инициализирует змейку, настраивает ее цвет и сбрасывает позицию.
+
+        Принимает размеры экрана и передает их в конструктор базового класса.
+        """
         super().__init__(screen_width, screen_height)
         self.reset()
         self.body_color = SNAKE_COLOR
@@ -126,11 +143,22 @@ class Apple(GameObject):
     """Рандомно размещает яблоко, съел = +1 блок."""
 
     def __init__(self, occupied_positions=None):
+        """Инициализирует яблоко, задает цвет и выбирает случайную позицию.
+
+        Args:
+            occupied_positions (list/set, optional): Список позиций, которые
+                заняты другими объектами (например, змейкой).
+        """
         super().__init__()
         self.body_color = APPLE_COLOR
         self.randomize_position(occupied_positions)
 
     def draw(self, screen):
+        """Отрисовывает яблоко на игровом экране.
+
+        Args:
+            screen (pygame.Surface): Поверхность, на которой рисуется объект.
+        """
         rect = pygame.Rect(
             self.position[0], self.position[1], GRID_SIZE, GRID_SIZE)
         pygame.draw.rect(screen, self.body_color, rect)
@@ -141,11 +169,22 @@ class BadApple(GameObject):
     """Рандомно размещает плохое яблоко, съел = -1 блок."""
 
     def __init__(self, occupied_positions=None):
+        """Инициализирует плохое яблоко, задает цвет и случайную позицию.
+
+        Args:
+            occupied_positions (list/set, optional): Список занятых клеток,
+                где нельзя спавнить объект.
+        """
         super().__init__()
         self.body_color = BAD_APPLE_COLOR
         self.randomize_position(occupied_positions)
 
     def draw(self, screen):
+        """Отрисовывает плохое яблоко на игровом экране.
+
+        Args:
+            screen (pygame.Surface): Поверхность для отрисовки.
+        """
         rect = pygame.Rect(
             self.position[0], self.position[1], GRID_SIZE, GRID_SIZE)
         pygame.draw.rect(screen, self.body_color, rect)
@@ -153,14 +192,25 @@ class BadApple(GameObject):
 
 
 class Rock(GameObject):
-    """Рандомно размещает камень, столкнулся = конец игры"""
+    """Рандомно размещает камень, столкнулся = конец игры."""
 
     def __init__(self, occupied_positions=None):
+        """Инициализирует камень, задает его цвет и случайную позицию.
+
+        Args:
+            occupied_positions (list/set, optional): Список занятых клеток,
+                где нельзя спавнить объект.
+        """
         super().__init__()
         self.body_color = ROCK_COLOR
         self.randomize_position(occupied_positions)
 
     def draw(self, screen):
+        """Отрисовывает камень на игровом экране.
+
+        Args:
+            screen (pygame.Surface): Поверхность для отрисовки.
+        """
         rect = pygame.Rect(
             self.position[0], self.position[1], GRID_SIZE, GRID_SIZE)
         pygame.draw.rect(screen, self.body_color, rect)
@@ -175,13 +225,21 @@ def handle_keys(snake):
             raise SystemExit
         elif event.type == pygame.KEYDOWN:
             # Записываем намерение игрока в next_direction
-            if (event.key == pygame.K_UP or event.key == pygame.K_w) and snake.direction != DOWN:
+            if (
+                (event.key == pygame.K_UP or event.key == pygame.K_w)
+                    and snake.direction != DOWN):
                 snake.next_direction = UP
-            elif (event.key == pygame.K_DOWN or event.key == pygame.K_s) and snake.direction != UP:
+            elif (
+                (event.key == pygame.K_DOWN or event.key == pygame.K_s)
+                    and snake.direction != UP):
                 snake.next_direction = DOWN
-            elif (event.key == pygame.K_LEFT or event.key == pygame.K_a) and snake.direction != RIGHT:
+            elif (
+                (event.key == pygame.K_LEFT or event.key == pygame.K_a)
+                    and snake.direction != RIGHT):
                 snake.next_direction = LEFT
-            elif (event.key == pygame.K_RIGHT or event.key == pygame.K_d) and snake.direction != LEFT:
+            elif (
+                (event.key == pygame.K_RIGHT or event.key == pygame.K_d)
+                    and snake.direction != LEFT):
                 snake.next_direction = RIGHT
             elif event.key == pygame.K_ESCAPE:
                 pygame.quit()
