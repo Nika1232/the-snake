@@ -52,7 +52,7 @@ class GameObject:
         self.position = (self.center_x, self.center_y)
         self.body_color = None
 
-    def randomize_position(self, occupied_positions=None):
+    def randomize_position(self, occupied_positions):
         """Случайная позиция, исключая центр и занятые клетки."""
         # Пустой список для всех подходящих позиций
         available_positions = []
@@ -74,14 +74,17 @@ class GameObject:
         if available_positions:
             self.position = choice(available_positions)
 
-    def draw_cell(self, screen, position):
+    def draw_cell(self, screen, position, color=None, border=True):
         """Отрисовывает одну клетку объекта с рамкой."""
         col_position, row_position = position
         rect = pygame.Rect(
             col_position, row_position, self.grid_size, self.grid_size
         )
-        pygame.draw.rect(screen, self.body_color, rect)
-        pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
+        if color is None:
+            color = self.body_color
+        pygame.draw.rect(screen, color, rect)
+        if border:
+            pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
 
     def draw(self, screen):
         """Отрисовка объекта. Должен быть переопределён в дочерних классах."""
@@ -120,9 +123,7 @@ class Snake(GameObject):
             self.next_direction = None
 
     def move(self):
-        """Перемещает змейку, применив буферизированное направление."""
-        self.update_direction()
-
+        """Перемещает змейку в текущем направлении."""
         head_x, head_y = self.get_head_position()
         dx, dy = self.direction
 
@@ -156,10 +157,10 @@ class Snake(GameObject):
             self.draw_cell(screen, pos)
         # Затираем все клетки, которые были удалены в этом кадре
         for tail_pos in self.removed_tail:
-            rect = pygame.Rect(
-                tail_pos[0], tail_pos[1], self.grid_size, self.grid_size
+            self.draw_cell(
+                screen, tail_pos,
+                color=BOARD_BACKGROUND_COLOR, border=False
             )
-            pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, rect)
         self.removed_tail.clear()
 
 
@@ -179,7 +180,7 @@ class Food(GameObject):
         self.previous_position = None
         self.randomize_position(occupied_positions)
 
-    def randomize_position(self, occupied_positions=None):
+    def randomize_position(self, occupied_positions):
         """Перед сменой позиции запоминает старую для последующей затирки."""
         self.previous_position = self.position
         super().randomize_position(occupied_positions)
@@ -187,17 +188,16 @@ class Food(GameObject):
     def draw(self, screen):
         """Отрисовывает объект еды, затирая старую позицию."""
         if self.previous_position is not None:
-            prev_rect = pygame.Rect(
-                self.previous_position[0], self.previous_position[1],
-                self.grid_size, self.grid_size
+            self.draw_cell(
+                screen, self.previous_position,
+                color=BOARD_BACKGROUND_COLOR, border=False
             )
-            pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, prev_rect)
             self.previous_position = None
         self.draw_cell(screen, self.position)
 
 
 class Apple(Food):
-    """Рандомно размещает яблоко, съел = +1 блок."""
+    """Рандомно размещает яблоко: съел = +1 блок."""
 
     def __init__(self, occupied_positions=None):
         """Инициализирует яблоко, задает цвет и выбирает случайную позицию.
@@ -291,7 +291,7 @@ def main():
     )
     rock = Rock(
         occupied_positions=(
-            snake.positions[0], apple.position, bad_apple.position
+            snake.get_head_position(), apple.position, bad_apple.position
         )
     )
 
@@ -300,7 +300,10 @@ def main():
     while True:
         clock.tick(SPEED)
 
+        # Ввод:
         handle_keys(snake)
+        # Применение накопленного направления перед движением:
+        snake.update_direction()
         snake.move()
 
         head = snake.get_head_position()
@@ -313,7 +316,7 @@ def main():
                 snake.positions + [apple.position]
             )
             rock.randomize_position(
-                (snake.positions[0], apple.position, bad_apple.position)
+                (snake.get_head_position(), apple.position, bad_apple.position)
             )
             screen.fill(BOARD_BACKGROUND_COLOR)
             continue
@@ -327,7 +330,7 @@ def main():
                 snake.positions + [apple.position]
             )
 
-        # Отрисовка всех объектов
+        # Отрисовка всех объектов/Вывод:
         apple.draw(screen)
         bad_apple.draw(screen)
         rock.draw(screen)
