@@ -141,10 +141,10 @@ class Snake(GameObject):
         if self.removed_tail:
             # Возвращаем последний удалённый хвост
             self.positions.append(self.removed_tail.pop())
-        else:
+            return
+        if self.positions:
             # Если удалённых нет, дублируем последний сегмент
-            if self.positions:
-                self.positions.append(self.positions[-1])
+            self.positions.append(self.positions[-1])
 
     def shrink(self):
         """Удаляет один сегмент с хвоста (эффект плохого яблока)."""
